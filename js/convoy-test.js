@@ -1,22 +1,66 @@
 (() => {
+  'use strict';
+
   const api = 'https://api.neocrime-group.com/convoy-test';
   const english = document.documentElement.lang === 'en';
   const translate = (uk, en) => english ? en : uk;
-  const start = document.querySelector('#convoy-start');
-  const login = document.querySelector('#convoy-login');
-  const status = document.querySelector('#convoy-status');
-  const form = document.querySelector('#convoy-test');
-  const identity = document.querySelector('#convoy-identity');
-  const nickname = document.querySelector('#convoy-nickname');
-  const questions = document.querySelector('#convoy-questions');
-  const submit = form.querySelector('button[type="submit"]');
-  let token;
-  let quiz;
-  let submission;
+  const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const $ = (selector) => document.querySelector(selector);
 
-  function showLogin() {
-    login.hidden = false;
-    status.textContent = translate('Увійди через Discord на сторінці заявки й повернися сюди.', 'Sign in with Discord on the application page, then return here.');
+  const rulesView = $('#rules-view');
+  const testView = $('#test-view');
+  const gate = $('#convoy-login');
+  const status = $('#convoy-status');
+  const retry = $('#convoy-retry');
+  const form = $('#convoy-test');
+  const identity = $('#convoy-identity');
+  const stage = $('#convoy-questions');
+  const segsBox = $('#convoy-segments');
+  const counter = $('#convoy-counter');
+  const hint = $('#convoy-hint');
+  const prevBtn = $('#convoy-prev');
+  const nextBtn = $('#convoy-next');
+  const submitBtn = $('#convoy-submit');
+  const doneBox = $('#convoy-done');
+  const heroTitle = $('#hero-title');
+  if (!rulesView || !testView || !form) return;
+
+  const text = {
+    loading: translate('Перевіряємо обліковий запис Discord…', 'Checking your Discord account…'),
+    loadFail: translate('Не вдалося завантажити тест. Спробуй ще раз.', 'The test could not be loaded. Try again.'),
+    saving: translate('Записуємо відповіді…', 'Saving your answers…'),
+    submitFail: translate('Не вдалося підтвердити відправлення. Натисни «Повторити відправлення».', 'Could not confirm submission. Select “Retry submission”.'),
+    stale: translate('Онови сторінку та відкрий тест знову.', 'Refresh the page and reopen the test.'),
+    retrySubmit: translate('Повторити відправлення', 'Retry submission'),
+    send: translate('Надіслати відповіді', 'Submit answers'),
+    resume: translate('Продовжити тест', 'Resume test'),
+    finished: translate('Тест пройдено', 'Test completed'),
+    question: translate('Питання ', 'Question '),
+    unanswered: translate('Без відповіді: ', 'Unanswered: '),
+    answered: translate('Відповідей: ', 'Answered: ')
+  };
+
+  let token = null;
+  let quiz = null;
+  let answers = [];
+  let current = 0;
+  let submission = null;
+  let locked = false;
+  let sending = false;
+  let loading = false;
+  let done = false;
+  let advanceTimer = 0;
+
+  const total = () => quiz ? quiz.questions.length : 0;
+
+  /* ---------- допоміжне ---------- */
+
+  function readToken() {
+    try {
+      return localStorage.getItem('neocrime_apply_token');
+    } catch {
+      return null;
+    }
   }
 
   function apiRequest(path, options = {}) {
@@ -26,80 +70,294 @@
     });
   }
 
-  function renderQuestion(item, index) {
-    const fieldset = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = (index + 1) + '. ' + item.question;
-    fieldset.append(legend);
-    item.options.forEach((option, choice) => {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'question-' + index;
-      input.value = String(choice);
-      input.required = true;
-      label.append(input, document.createTextNode(option));
-      fieldset.append(label);
-    });
-    return fieldset;
+  function newAttemptId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   }
 
-  start.addEventListener('click', async () => {
-    try {
-      token = localStorage.getItem('neocrime_apply_token');
-    } catch {
-      token = null;
+  function setStatus(message, kind, withRetry) {
+    status.textContent = message || '';
+    status.className = 'cv-status' + (message && kind ? ' is-' + kind : '');
+    retry.hidden = !(message && withRetry);
+  }
+
+  function setStartLabels(label) {
+    document.querySelectorAll('[data-convoy-start] .cv-label').forEach((el) => {
+      el.textContent = label;
+    });
+  }
+
+  function refreshStartLabels() {
+    if (done) setStartLabels(text.finished);
+    else if (quiz && answers.some((a) => a !== null)) setStartLabels(text.resume);
+  }
+
+  /* ---------- перемикання «правила ⇄ тест» ---------- */
+
+  function revealView(el) {
+    el.hidden = false;
+    el.classList.add('is-entering');
+    setTimeout(() => el.classList.remove('is-entering'), 750);
+  }
+
+  function showView(name) {
+    const toTest = name === 'test';
+    const from = toTest ? rulesView : testView;
+    const to = toTest ? testView : rulesView;
+    document.body.classList.toggle('test-mode', toTest);
+    if (heroTitle) heroTitle.textContent = toTest ? heroTitle.dataset.test : heroTitle.dataset.rules;
+    if (!from.hidden) {
+      from.classList.add('is-leaving');
+      setTimeout(() => {
+        from.hidden = true;
+        from.classList.remove('is-leaving');
+        revealView(to);
+      }, REDUCED ? 0 : 240);
+    } else if (to.hidden) {
+      revealView(to);
     }
+    window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+
+  function pane(name) {
+    gate.hidden = name !== 'gate';
+    form.hidden = name !== 'form';
+    doneBox.hidden = name !== 'done';
+    identity.hidden = !quiz || name === 'gate';
+  }
+
+  function showGate() {
+    pane('gate');
+    setStatus('');
+    const title = gate.querySelector('h3');
+    if (title) title.focus({ preventScroll: true });
+  }
+
+  /* ---------- завантаження тесту ---------- */
+
+  function adopt(fresh) {
+    const same = quiz && quiz.version === fresh.version && quiz.questions.length === fresh.questions.length;
+    quiz = fresh;
+    if (!same) {
+      answers = fresh.questions.map(() => null);
+      current = 0;
+      submission = null;
+      locked = false;
+    }
+  }
+
+  async function loadQuiz() {
+    if (loading) return;
+    token = readToken();
     if (!token) {
-      showLogin();
+      showGate();
       return;
     }
-    start.disabled = true;
-    login.hidden = true;
-    status.textContent = translate('Перевіряємо обліковий запис Discord…', 'Checking your Discord account…');
+    loading = true;
+    pane('none');
+    setStatus(text.loading, 'loading');
     try {
       const response = await apiRequest('/questions');
       if (response.status === 401) {
-        showLogin();
+        showGate();
         return;
       }
       if (!response.ok) throw new Error('Failed to load quiz');
-      quiz = await response.json();
-      questions.replaceChildren(...quiz.questions.map(renderQuestion));
-      identity.textContent = 'Discord: ' + quiz.username;
-      status.textContent = '';
-      form.hidden = false;
-      start.hidden = true;
-      nickname.focus();
+      adopt(await response.json());
+      identity.querySelector('span').textContent = 'Discord: ' + quiz.username;
+      setStatus('');
+      buildSegments();
+      pane('form');
+      renderQuestion('init');
+      updateUI();
+      stage.querySelector('h3').focus({ preventScroll: true });
     } catch {
-      status.textContent = translate('Не вдалося завантажити тест. Спробуй ще раз.', 'The test could not be loaded. Try again.');
+      setStatus(text.loadFail, 'error', true);
     } finally {
-      start.disabled = false;
+      loading = false;
     }
-  });
+  }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!submission) {
-      if (!nickname.value.trim()) {
-        status.textContent = translate('Вкажи свій ігровий нікнейм.', 'Enter your in-game nickname.');
-        nickname.focus();
-        return;
-      }
-      const fields = new FormData(form);
-      submission = {
-        attempt_id: crypto.randomUUID(),
-        version: quiz.version,
-        nickname: nickname.value.trim(),
-        answers: quiz.questions.map((_, index) => Number(fields.get('question-' + index)))
-      };
-      nickname.readOnly = true;
-      questions.querySelectorAll('fieldset').forEach(fieldset => {
-        fieldset.disabled = true;
-      });
+  function startTest() {
+    showView('test');
+    if (done) {
+      pane('done');
+      return;
     }
-    submit.disabled = true;
-    status.textContent = translate('Записуємо відповіді…', 'Saving your answers…');
+    if (quiz && token && readToken() === token) {
+      setStatus('');
+      pane('form');
+      updateUI();
+      return;
+    }
+    loadQuiz();
+  }
+
+  /* ---------- відображення ---------- */
+
+  function buildSegments() {
+    segsBox.replaceChildren(...quiz.questions.map((_, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cv-seg';
+      button.setAttribute('aria-label', text.question + (index + 1));
+      button.addEventListener('click', () => go(index));
+      return button;
+    }));
+  }
+
+  function renderQuestion(direction) {
+    const item = quiz.questions[current];
+    const card = document.createElement('div');
+    card.className = 'cv-q' + (direction ? ' from-' + direction : '');
+
+    const title = document.createElement('h3');
+    title.id = 'convoy-question-title';
+    title.tabIndex = -1;
+    title.textContent = item.question;
+
+    const group = document.createElement('div');
+    group.className = 'cv-options';
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-labelledby', title.id);
+
+    item.options.forEach((label, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'cv-option';
+      option.setAttribute('role', 'radio');
+      option.style.setProperty('--i', String(index));
+      const selected = answers[current] === index;
+      option.classList.toggle('is-selected', selected);
+      option.setAttribute('aria-checked', String(selected));
+      option.disabled = locked;
+
+      const key = document.createElement('span');
+      key.className = 'cv-key';
+      key.textContent = String.fromCharCode(65 + index);
+      const body = document.createElement('span');
+      body.className = 'cv-text';
+      body.textContent = label;
+      const tick = document.createElement('span');
+      tick.className = 'cv-tick';
+      tick.setAttribute('aria-hidden', 'true');
+      tick.innerHTML = '<i class="fa-solid fa-check"></i>';
+      option.append(key, body, tick);
+      option.addEventListener('click', () => pick(index));
+      group.append(option);
+    });
+
+    card.append(title, group);
+    stage.replaceChildren(card);
+  }
+
+  function updateUI() {
+    if (!quiz) return;
+    const count = total();
+    const last = current === count - 1;
+    const missing = [];
+    answers.forEach((value, index) => { if (value === null) missing.push(index); });
+
+    counter.innerHTML = '<b>' + (current + 1) + '</b> / ' + count;
+    segsBox.querySelectorAll('.cv-seg').forEach((button, index) => {
+      button.classList.toggle('is-done', answers[index] !== null);
+      button.classList.toggle('is-current', index === current);
+      if (index === current) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+      button.disabled = locked;
+    });
+
+    prevBtn.disabled = current === 0 || locked;
+    nextBtn.hidden = last;
+    submitBtn.hidden = !last;
+    nextBtn.disabled = answers[current] === null;
+    submitBtn.disabled = sending || (!locked && missing.length > 0);
+
+    hint.replaceChildren();
+    if (last && missing.length && !locked) {
+      hint.append(text.unanswered);
+      missing.slice(0, 8).forEach((index) => {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.textContent = '№' + (index + 1);
+        jump.addEventListener('click', () => go(index));
+        hint.append(jump);
+      });
+      if (missing.length > 8) hint.append('…');
+    } else {
+      hint.append(text.answered + (count - missing.length) + ' / ' + count);
+    }
+    refreshStartLabels();
+  }
+
+  function keepInView() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.top < 90) {
+      window.scrollTo({ top: window.scrollY + rect.top - 110, behavior: REDUCED ? 'auto' : 'smooth' });
+    }
+  }
+
+  function go(index, direction) {
+    clearTimeout(advanceTimer);
+    if (!quiz || index < 0 || index >= total() || index === current) return;
+    const way = direction || (index > current ? 'next' : 'prev');
+    current = index;
+    renderQuestion(way);
+    updateUI();
+    stage.querySelector('h3').focus({ preventScroll: true });
+    keepInView();
+  }
+
+  function pick(index) {
+    if (locked || !quiz) return;
+    const firstTime = answers[current] === null;
+    answers[current] = index;
+    stage.querySelectorAll('.cv-option').forEach((button, i) => {
+      button.classList.toggle('is-selected', i === index);
+      button.setAttribute('aria-checked', String(i === index));
+    });
+    updateUI();
+    clearTimeout(advanceTimer);
+    if (firstTime && current < total() - 1) {
+      advanceTimer = setTimeout(() => go(current + 1, 'next'), REDUCED ? 120 : 520);
+    }
+  }
+
+  /* ---------- відправлення ---------- */
+
+  function finish() {
+    done = true;
+    locked = true;
+    setStatus('');
+    pane('done');
+    setStartLabels(text.finished);
+    const title = doneBox.querySelector('h3');
+    if (title) title.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+
+  async function submitAnswers(event) {
+    event.preventDefault();
+    if (sending || !quiz || answers.some((value) => value === null)) return;
+    if (!submission) {
+      submission = {
+        attempt_id: newAttemptId(),
+        version: quiz.version,
+        answers: answers.slice()
+      };
+      locked = true;
+      stage.querySelectorAll('.cv-option').forEach((button) => { button.disabled = true; });
+    }
+    sending = true;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="cv-spin"></span>';
+    submitBtn.append(text.send);
+    updateUI();
+    setStatus(text.saving, 'loading');
     try {
       const response = await apiRequest('/submit', {
         method: 'POST',
@@ -107,22 +365,84 @@
         body: JSON.stringify(submission)
       });
       if (response.status === 401) {
-        showLogin();
+        showGate();
         return;
       }
       if (response.status === 409) {
-        status.textContent = translate('Онови сторінку та відкрий тест знову.', 'Refresh the page and reopen the test.');
+        setStatus(text.stale, 'error');
         return;
       }
       if (!response.ok) throw new Error('Could not submit quiz');
-      form.hidden = true;
-      status.textContent = translate('Відповіді записано.', 'Your answers have been recorded.');
-      status.focus();
+      finish();
     } catch {
-      status.textContent = translate('Не вдалося підтвердити відправлення. Натисни «Повторити відправлення».', 'Could not confirm submission. Select “Retry submission”.');
-      submit.textContent = translate('Повторити відправлення', 'Retry submission');
+      setStatus(text.submitFail, 'error');
+      submitBtn.textContent = text.retrySubmit;
     } finally {
-      submit.disabled = false;
+      sending = false;
+      if (!done) {
+        submitBtn.disabled = false;
+        if (submitBtn.querySelector('.cv-spin')) submitBtn.textContent = text.send;
+      }
+      updateUI();
     }
+  }
+
+  /* ---------- події ---------- */
+
+  document.querySelectorAll('[data-convoy-start]').forEach((button) => button.addEventListener('click', startTest));
+  document.querySelectorAll('[data-convoy-back]').forEach((button) => button.addEventListener('click', () => showView('rules')));
+  $('#convoy-recheck').addEventListener('click', () => {
+    token = readToken();
+    if (!token) {
+      setStatus(translate('Входу ще не знайдено. Увійди через Discord і натисни ще раз.', 'No sign-in found yet. Sign in with Discord and try again.'), 'error');
+      return;
+    }
+    setStatus('');
+    loadQuiz();
+  });
+  retry.addEventListener('click', loadQuiz);
+  prevBtn.addEventListener('click', () => go(current - 1, 'prev'));
+  nextBtn.addEventListener('click', () => go(current + 1, 'next'));
+  form.addEventListener('submit', submitAnswers);
+
+  document.addEventListener('keydown', (event) => {
+    if (testView.hidden || form.hidden || locked || !quiz) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName || '')) return;
+    const options = stage.querySelectorAll('.cv-option').length;
+    let index = -1;
+    if (/^[1-9]$/.test(event.key)) index = Number(event.key) - 1;
+    else if (/^[a-i]$/i.test(event.key)) index = event.key.toLowerCase().charCodeAt(0) - 97;
+    if (index >= 0 && index < options) {
+      event.preventDefault();
+      pick(index);
+    } else if (event.key === 'ArrowRight' && answers[current] !== null && current < total() - 1) {
+      go(current + 1, 'next');
+    } else if (event.key === 'ArrowLeft' && current > 0) {
+      go(current - 1, 'prev');
+    }
+  });
+
+  /* ---------- spotlight + ripple (як в index.html) ---------- */
+
+  const SPOT = '.btn-hero,.rule-card,.cv-cta,.cv-option';
+  document.addEventListener('pointermove', (event) => {
+    const el = event.target.closest && event.target.closest(SPOT);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (event.clientX - rect.left) + 'px');
+    el.style.setProperty('--my', (event.clientY - rect.top) + 'px');
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', (event) => {
+    const button = event.target.closest && event.target.closest('.btn-hero');
+    if (!button || button.disabled) return;
+    const rect = button.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const ripple = document.createElement('span');
+    ripple.className = 'btn-ripple';
+    ripple.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (event.clientX - rect.left - size / 2) + 'px;top:' + (event.clientY - rect.top - size / 2) + 'px';
+    button.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 700);
   });
 })();

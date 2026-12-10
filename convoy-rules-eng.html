@@ -685,66 +685,6 @@
   .hero-content h1{ -webkit-text-fill-color:#fff; }
 }
 
-  .convoy-academy [hidden] { display: none !important; }
-  .convoy-academy .legal-body h2 {
-    margin: 2.25rem 0 .85rem;
-    font-size: clamp(1.25rem, 3vw, 1.65rem);
-    color: #fff;
-  }
-  .convoy-test-panel {
-    border-top: 1px solid #3b2a2a;
-    margin-top: 2.5rem;
-    padding-top: .25rem;
-  }
-  .convoy-button {
-    display: inline-flex;
-    padding: .85rem 1.25rem;
-    border: 1px solid #db5757;
-    border-radius: 8px;
-    background: #a12626;
-    color: white;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .convoy-button:disabled { cursor: wait; opacity: .65; }
-  .convoy-button:hover:not(:disabled) { background: #b83232; }
-  .convoy-test-panel a { color: #ff9d9d; }
-  #convoy-status:not(:empty) {
-    margin: 1rem 0;
-    padding: .75rem 1rem;
-    background: #271c1c;
-    border-radius: 8px;
-    color: #fff;
-  }
-  #convoy-test input[type="text"] {
-    display: block;
-    width: 100%;
-    max-width: 30rem;
-    margin: .5rem 0 1.5rem;
-    padding: .7rem;
-    font: inherit;
-    color: white;
-    background: #171414;
-    border: 1px solid #735252;
-    border-radius: 6px;
-  }
-  #convoy-test fieldset {
-    min-width: 0;
-    margin: 0 0 1.25rem;
-    padding: .75rem clamp(.75rem, 3vw, 1.25rem);
-    border: 1px solid #483636;
-    border-radius: 8px;
-  }
-  #convoy-test legend { padding: 0 .4rem; color: white; font-weight: 700; }
-  #convoy-test fieldset label {
-    display: flex;
-    gap: .75rem;
-    align-items: baseline;
-    padding: .55rem 0;
-    cursor: pointer;
-  }
-  #convoy-test input[type="radio"] { flex: none; accent-color: #c83b3b; }
 </style>
 <!-- Header/footer synchronized with eng.html -->
 <style>
@@ -1129,6 +1069,7 @@
 
 
 </style>
+<link rel="stylesheet" href="/css/convoy-academy.css">
 </head>
 <body>
 
@@ -1182,15 +1123,22 @@
 <div class="hero-photo-wrap">
   <img src="images/events.avif" alt="" loading="eager">
   <div class="hero-content">
-    <h1>Convoy Rules</h1>
+    <h1 id="hero-title" data-rules="Convoy Rules" data-test="Convoy rules test">Convoy Rules</h1>
     <p>Driving Academy · ETS2 / TruckersMP</p>
+    <div class="cv-hero-actions">
+      <button class="btn-hero btn-hero-primary" type="button" data-convoy-start><span class="cv-label">Take the test</span></button>
+      <a class="btn-hero" href="#rules-view">Read the rules</a>
+    </div>
   </div>
 </div>
 
 <main class="convoy-academy">
   <section class="legal-section">
-    <div class="legal-body">
-      <h2>1. Announcement, meetup and preparation</h2>
+
+    <!-- ===== ПРАВИЛА ===== -->
+    <div class="cv-view" id="rules-view">
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">1</span><h2>Announcement, meetup and preparation</h2></header>
       <ul>
         <li><strong>All convoy details are in the announcement.</strong> Open the original post in the channel where it was published. It lists the server, meeting point, meetup and departure times, route and participation requirements. Read it before asking “Where do we meet?” or “Where do we depart from?” in voice chat. If a detail is missing, ask about that specific point.</li>
         <li><strong>The meetup usually begins one hour before departure.</strong> Use that hour to join the server, get to the meeting point, finish preparing and take your place in the convoy. With one or two minutes to go, you should already be ready to move.</li>
@@ -1198,59 +1146,105 @@
         <li>Choose a load and trailer you can handle. If you are new to convoy driving, take a lighter load and a standard semi-trailer. Practice with heavy loads and double trailers separately first.</li>
         <li>Keep entrances and exits clear at the meeting point. Move out when the convoy leader gives the signal.</li>
       </ul>
-
-      <h2>2. Speed and following distance</h2>
+    </article>
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">2</span><h2>Speed and following distance</h2></header>
       <ul>
         <li><strong>Keep about 150 m behind the convoy member ahead of you.</strong> Find their username in TAB to check the distance. If another player moves into the gap, ease off the throttle and rebuild it.</li>
         <li><strong>On a regular convoy, follow the speed set by the leader.</strong> Use cruise control on clear stretches if helpful. Switch it off early and slow down before bends, descents, traffic lights or congestion. <strong>If you fall behind, build up speed smoothly within the limit to catch up.</strong> Ease off early as you approach the next truck, restore the gap to about 150 m and match the convoy’s pace.</li>
         <li><strong>On large convoys, we usually drive without cruise control.</strong> Adjust your pace to the truck ahead, the gap and traffic conditions. Ease off early if the gap is closing. If it grows, accelerate smoothly within the speed limit.</li>
         <li>Follow the posted speed limits. Slow down early before entering a town, approaching a bend or driving into an area with poor visibility.</li>
       </ul>
-
-      <h2>3. Convoy order and overtaking</h2>
+    </article>
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">3</span><h2>Convoy order and overtaking</h2></header>
       <ul>
         <li><strong>Overtake another convoy member only with permission from the VTC administration or the convoy leader.</strong> If the driver ahead is slower or you need to change places, maintain your distance, tell the leader and wait for permission. Overtake only where it is safe and allowed.</li>
         <li>Before changing lanes, signal, check your side mirrors and make sure the gap fits the whole truck and trailer. Every driver checks for themselves.</li>
         <li>A right indicator on the truck ahead signals a possible move to the right. Keep your distance and assess the situation yourself.</li>
         <li>Keep voice chat updates short. Tell the leader if you fall behind, miss an exit, have a collision or need to stop.</li>
       </ul>
-
-      <h2>4. Traffic lights and right of way</h2>
+    </article>
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">4</span><h2>Traffic lights and right of way</h2></header>
       <ul>
         <li><strong>Stop at a red light if a player outside the convoy is at or approaching the junction.</strong> If there are no other players, our VTC allows you to follow the leader through red only when the junction is clear and the server or event rules permit it. Check the junction yourself. Stop if you cannot see it clearly.</li>
         <li>Follow signs, lane markings and right-of-way rules at roundabouts, junctions and depot exits. If the convoy splits up, wait until you can proceed safely and let the leader know if you fall behind.</li>
         <li>On public servers, keep lanes, junctions and exits open to other traffic. On an event server, follow the event rules listed in the announcement.</li>
       </ul>
-
-      <h2>5. Turns, parking and stops</h2>
+    </article>
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">5</span><h2>Turns, parking and stops</h2></header>
       <ul>
         <li><strong>Slow down before turning and watch your trailer in the mirrors.</strong> Trailers track inside the truck’s path, and double trailers need more room. If you miss an exit or cannot make the turn safely, carry on and let your GPS reroute.</li>
         <li>If your trailer mounts a curb, stop as soon as it is safe. Check the position of the truck and trailer and correct your path smoothly. When parking, stop if you lose sight of the gap. Reverse only when the area behind is clear.</li>
         <li>If your trailer starts to sway, ease off the throttle, keep the steering steady and reduce speed gradually. Select a suitable gear before a climb with a heavy load. Tell the convoy if you are losing speed.</li>
         <li>If damage or a technical issue forces you to stop, tell the leader and clear the lane as soon as it is safe. Rejoin through a safe gap or at the agreed meeting point.</li>
       </ul>
-
-      <h2>6. Convoy rewards</h2>
-      <ul>
-        <li><strong>CrimeCoin</strong> for completing the entire route from start to finish.</li>
-        <li><strong>CrimeCoin + 1 bonus</strong> for completing the entire route, following the convoy rules and causing no collisions or hazardous situations.</li>
+    </article>
+    <article class="rule-card reveal">
+      <header><span class="rule-num" aria-hidden="true">6</span><h2>Convoy rewards</h2></header>
+      <ul class="reward-list">
+        <li><span class="reward-ico"><i class="fa-solid fa-coins"></i></span><div><strong>CrimeCoin</strong><span class="reward-text">for completing the entire route from start to finish.</span></div></li>
+        <li class="is-bonus"><span class="reward-ico"><i class="fa-solid fa-gift"></i></span><div><strong>CrimeCoin + 1 bonus</strong><span class="reward-text">for completing the entire route, following the convoy rules and causing no collisions or hazardous situations.</span></div></li>
       </ul>
+    </article>
 
-      <section class="convoy-test-panel" aria-labelledby="convoy-test-title">
+    <section class="cv-cta reveal" aria-labelledby="convoy-test-title">
+      <div class="cv-cta-icon" aria-hidden="true"><i class="fa-solid fa-flag-checkered"></i></div>
+      <div class="cv-cta-text">
         <h2 id="convoy-test-title">Convoy rules test</h2>
-        <button class="convoy-button" id="convoy-start" type="button">Take the test</button>
-        <p id="convoy-login" hidden><a href="/apply-eng" target="_blank" rel="noopener">Open the Discord sign-in page</a></p>
-        <p id="convoy-status" role="status" tabindex="-1"></p>
-        <form id="convoy-test" hidden>
-          <p id="convoy-identity"></p>
-          <p>Choose one answer for each question.</p>
-          <label for="convoy-nickname">Your in-game nickname</label>
-          <input id="convoy-nickname" name="nickname" type="text" maxlength="80" required>
-          <div id="convoy-questions"></div>
-          <button class="convoy-button" type="submit">Submit answers</button>
-        </form>
-      </section>
+        <p>Questions based on the rules above. You need to sign in with Discord to take it.</p>
+      </div>
+      <button class="btn-hero btn-hero-primary" id="convoy-start" type="button" data-convoy-start><span class="cv-label">Take the test</span></button>
+    </section>
     </div>
+
+    <!-- ===== ТЕСТ (замінює правила) ===== -->
+    <div class="cv-view" id="test-view" hidden>
+      <div class="cv-bar">
+        <button class="btn-hero no-arrow" type="button" data-convoy-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to rules</button>
+        <span class="cv-identity" id="convoy-identity" hidden><i class="fa-brands fa-discord" aria-hidden="true"></i><span></span></span>
+      </div>
+
+      <p class="cv-status" id="convoy-status" role="status" tabindex="-1"></p>
+      <button class="btn-hero" id="convoy-retry" type="button" hidden>Try again</button>
+
+      <div class="cv-card cv-gate" id="convoy-login" hidden>
+        <div class="cv-gate-ico" aria-hidden="true"><i class="fa-brands fa-discord"></i></div>
+        <h3 tabindex="-1">Sign in with Discord</h3>
+        <p>Sign in with Discord on the application page, then return here.</p>
+        <div class="cv-gate-actions">
+          <a class="btn-hero btn-hero-primary" href="/apply-eng" target="_blank" rel="noopener">Open the Discord sign-in page</a>
+          <button class="btn-hero" id="convoy-recheck" type="button">Check sign-in</button>
+        </div>
+      </div>
+
+      <form id="convoy-test" hidden novalidate>
+        <div class="cv-progress" aria-label="Test progress">
+          <div class="cv-count">
+            <span class="cv-counter" id="convoy-counter"></span>
+            <span class="cv-intro">Choose one answer for each question.</span>
+          </div>
+          <div class="cv-segs" id="convoy-segments"></div>
+        </div>
+        <div id="convoy-questions" aria-label="Test questions"></div>
+        <div class="cv-nav">
+          <button class="btn-hero no-arrow" id="convoy-prev" type="button"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back</button>
+          <p class="cv-hint" id="convoy-hint" aria-live="polite"></p>
+          <button class="btn-hero btn-hero-primary" id="convoy-next" type="button">Next</button>
+          <button class="btn-hero btn-hero-primary" id="convoy-submit" type="submit" hidden>Submit answers</button>
+        </div>
+      </form>
+
+      <div class="cv-card cv-done" id="convoy-done" hidden>
+        <svg class="cv-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>
+        <h3 tabindex="-1">Your answers have been recorded.</h3>
+        <p>Thank you for taking the test.</p>
+        <button class="btn-hero no-arrow" type="button" data-convoy-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to rules</button>
+      </div>
+    </div>
+
   </section>
 </main>
 
