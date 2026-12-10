@@ -4,7 +4,6 @@
    ===================================================================== */
 :root{
   --ease: cubic-bezier(.22,1,.36,1);
-  --glow: hsl(var(--primary) / .55);
   --card: #262626;
   --line: rgba(255,255,255,.12);
 }
@@ -46,27 +45,20 @@ html{ scroll-behavior:smooth; }
 .btn-hero i{ margin-right:.6rem; font-size:.9em; }
 .btn-hero:not(:disabled):hover{
   transform:translateY(-4px); gap:.55rem;
-  background:rgba(255,255,255,.12); border-color:hsl(var(--primary) / .8);
-  box-shadow:0 14px 34px rgba(0,0,0,.4), 0 0 26px -4px var(--glow);
+  background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.4);
+  box-shadow:0 14px 34px rgba(0,0,0,.4);
 }
 .btn-hero:not(:disabled):hover::before{ background-position:230% 0, 0 0; }
 .btn-hero:not(:disabled):hover::after{ max-width:1.4em; opacity:1; transform:translateX(0); }
 .btn-hero:not(:disabled):active{ transform:translateY(-1px) scale(.96); transition-duration:.12s; }
 .btn-hero:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
-.btn-hero:disabled{ opacity:.42; cursor:not-allowed; }
+.btn-hero:disabled{ opacity:.6; cursor:not-allowed; }
 
 .btn-hero-primary{
-  background:linear-gradient(135deg, hsl(0 72% 44%), hsl(0 72% 28%));
-  border-color:rgba(255,120,120,.45);
+  background:#238442; border-color:#3ba55d;
 }
-.btn-hero-primary:not(:disabled){ animation:btnBreath 2.8s ease-in-out 1.6s infinite; }
 .btn-hero-primary:not(:disabled):hover{
-  background:linear-gradient(135deg, hsl(0 75% 50%), hsl(0 72% 32%));
-  border-color:rgba(255,160,160,.9);
-}
-@keyframes btnBreath{
-  0%,100%{ filter:drop-shadow(0 0 0 hsl(var(--primary) / 0)); }
-  50%{ filter:drop-shadow(0 0 16px hsl(var(--primary) / .75)); }
+  background:#1d7138; border-color:#54c276;
 }
 .btn-ripple{
   position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
@@ -77,22 +69,15 @@ html{ scroll-behavior:smooth; }
 @media (max-width:480px){ .btn-hero{ padding:12px 20px; font-size:14px; } }
 
 /* ---------------------------------------------------------------------
-   HERO: кнопки + стиснення в режимі тесту
+   HERO: стиснення в режимі тесту
    --------------------------------------------------------------------- */
 .hero-photo-wrap{ transition:height .8s var(--ease); }
 .hero-content h1{ transition:font-size .6s var(--ease); }
-.cv-hero-actions{
-  display:flex; flex-wrap:wrap; justify-content:center; gap:.9rem;
-  margin-top:1.75rem; max-height:120px;
-  animation:heroUp .9s var(--ease) .55s backwards;
-  transition:opacity .4s, max-height .7s var(--ease), margin .7s var(--ease);
-}
 body.test-mode .hero-photo-wrap{ height:230px; }
 body.test-mode .convoy-academy .legal-section{ padding-top:2rem; }
 body.test-mode .hero-content h1{ font-size:clamp(1.35rem, 5.2vw, 2.5rem); }
 body.test-mode .hero-content{ padding-top:64px; }
 body.test-mode .hero-content p{ font-size:1rem; }
-body.test-mode .cv-hero-actions{ opacity:0; max-height:0; margin-top:0; overflow:hidden; pointer-events:none; }
 @media (max-width:768px){ body.test-mode .hero-photo-wrap{ height:200px; } }
 
 /* ---------------------------------------------------------------------
@@ -368,8 +353,7 @@ body.test-mode .cv-hero-actions{ opacity:0; max-height:0; margin-top:0; overflow
 .cv-done p{ color:#b5b5b5; margin-bottom:1.6rem; }
 
 @media (prefers-reduced-motion:reduce){
-  .cv-option, .cv-q, .cv-view, .cv-done, .rule-card li, .cv-hero-actions{ animation:none !important; }
+  .cv-option, .cv-q, .cv-view, .cv-done, .rule-card li{ animation:none !important; }
   .rule-card.reveal:not(.revealed) li{ opacity:1; }
   .cv-check circle, .cv-check path{ animation:none; stroke-dashoffset:0; }
-  .btn-hero-primary{ animation:none !important; }
 }
