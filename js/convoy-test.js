@@ -488,11 +488,19 @@
   });
 
   window.addEventListener('focus', () => { if (!accLogout.disabled) refreshAccount(); });
-  const returned = window.location.hash;
+  const [returned, failure] = window.location.hash.split('=', 2);
+  const loginErrors = {
+    config: translate('Вхід у тест ще не налаштовано. Повідом адміністрацію ВТК.', 'Discord sign-in is not configured yet. Contact the VTC admins.'),
+    state: translate('Спроба входу застаріла або не збіглася. Почни вхід заново в цій вкладці.', 'The sign-in attempt expired or did not match. Start again in this tab.'),
+    cancelled: translate('Вхід через Discord скасовано.', 'Discord sign-in was cancelled.'),
+    credentials: translate('Discord відхилив налаштування входу. Повідом адміністрацію ВТК.', 'Discord rejected the sign-in configuration. Contact the VTC admins.'),
+    exchange: translate('Discord не підтвердив код входу. Спробуй ще раз.', 'Discord could not verify the sign-in code. Try again.'),
+    profile: translate('Не вдалося отримати профіль Discord. Спробуй ще раз.', 'Could not retrieve your Discord profile. Try again.')
+  };
   if (['#test', '#discord-error', '#test-discord-error'].includes(returned)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
-  const loginError = translate('Не вдалося увійти через Discord. Спробуй ще раз.', 'Discord sign-in failed. Try again.');
+  const loginError = (Object.hasOwn(loginErrors, failure) && loginErrors[failure]) || translate('Не вдалося увійти через Discord. Спробуй ще раз.', 'Discord sign-in failed. Try again.');
   if (returned === '#test-discord-error') {
     showView('test');
     showGate();
