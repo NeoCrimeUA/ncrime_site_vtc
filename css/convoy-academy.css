@@ -243,16 +243,16 @@ body.test-mode .hero-content p{ font-size:1rem; }
 .cv-account-btn:disabled{ opacity:.6; cursor:wait; }
 .cv-account-btn:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
 .cv-account-out{
-  display:flex; align-items:center; gap:.7rem; padding:.7rem .9rem;
+  display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center;
+  gap:.55rem .7rem; padding:.7rem .9rem;
   background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px;
   font-size:.88rem; color:#a9a9a9;
 }
-.cv-account-out:not([hidden]){ display:flex; }
 .cv-account-out > i{ flex:none; font-size:1.25rem; color:#7983f5; }
-.cv-account-out > span{ flex:1; min-width:0; }
+.cv-account-out > span{ min-width:0; overflow-wrap:anywhere; }
 .cv-cta .cv-account-msg{ margin-top:.5rem; font-size:.82rem; color:#f87171; }
 @media (max-width:480px){
-  .cv-account-in, .cv-account-out{ flex-wrap:wrap; }
+  .cv-account-in{ flex-wrap:wrap; }
   .cv-account-btn{ margin-left:auto; }
 }
 
@@ -430,10 +430,10 @@ body.test-mode .hero-content p{ font-size:1rem; }
   color:#111214; background:#fff; border-color:#fff;
   box-shadow:0 14px 30px rgba(0,0,0,.36);
 }
-#convoy-submit{
+[data-convoy-start], #convoy-submit{
   color:#fff; background:#216a38; border-color:#459961;
 }
-#convoy-submit:not(:disabled):hover{
+[data-convoy-start]:not(:disabled):hover, #convoy-submit:not(:disabled):hover{
   background:#287a42; border-color:#6fbc84;
 }
 #convoy-submit .cv-spin{ margin-right:.45rem; }
@@ -452,7 +452,10 @@ body.test-mode .hero-content p{ font-size:1rem; }
   box-shadow:0 16px 36px rgba(88,101,242,.5);
 }
 .cv-discord-btn:hover i{ transform:scale(1.15) rotate(-10deg); }
-.cv-account-out .cv-discord-btn{ padding:10px 18px; font-size:.86rem; }
+.cv-account-out .cv-discord-btn{
+  grid-column:1 / -1; width:100%; min-width:0; padding:10px 18px;
+  font-size:.86rem; white-space:normal; text-align:center;
+}
 .cv-account-btn:not(:disabled):active{ translate:0 0; scale:.97; }
 @media (max-width:480px){
   .cv-discord-btn, .cv-account-out .cv-discord-btn{ width:100%; padding:13px 18px; }
