@@ -54,6 +54,13 @@
 
   /* ---------- допоміжне ---------- */
 
+  const ARROW = '<svg class="cv-arrow cv-arrow-fwd" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="shaft" d="M4 12h15"/><path class="head" d="M13 6l6 6-6 6"/></svg>';
+
+  function addArrow(button) {
+    if (button && !button.querySelector('.cv-arrow')) button.insertAdjacentHTML('beforeend', ARROW);
+  }
+  document.querySelectorAll('.btn-hero:not(.no-arrow)').forEach(addArrow);
+
   function readToken() {
     try {
       return localStorage.getItem('neocrime_apply_token');
@@ -373,11 +380,12 @@
     } catch {
       setStatus(text.submitFail, 'error');
       submitBtn.textContent = text.retrySubmit;
+      addArrow(submitBtn);
     } finally {
       sending = false;
       if (!done) {
         submitBtn.disabled = false;
-        if (submitBtn.querySelector('.cv-spin')) submitBtn.textContent = text.send;
+        if (submitBtn.querySelector('.cv-spin')) { submitBtn.textContent = text.send; addArrow(submitBtn); }
       }
       updateUI();
     }
