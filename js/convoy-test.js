@@ -31,8 +31,6 @@
   const accId = $('#convoy-account-id');
   const accLogout = $('#convoy-logout');
   const accMsg = $('#convoy-account-msg');
-  const TOKEN_KEY = 'neocrime_apply_token';
-  const SESSION_API = 'https://api.neocrime-group.com/apply';
   if (!rulesView || !testView || !form) return;
 
   const text = {
@@ -52,7 +50,6 @@
     answered: translate('Відповідей: ', 'Answered: ')
   };
 
-  let token = null;
   let quiz = null;
   let answers = [];
   let current = 0;
@@ -73,18 +70,10 @@
   }
   document.querySelectorAll('.btn-hero:not(.no-arrow)').forEach(addArrow);
 
-  function readToken() {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  }
-
   function apiRequest(path, options = {}) {
     return fetch(api + path + (english ? '?lang=en' : ''), {
       ...options,
-      headers: { ...options.headers, Authorization: 'Bearer ' + token }
+      credentials: 'include'
     });
   }
 
@@ -173,11 +162,6 @@
 
   async function loadQuiz() {
     if (loading) return;
-    token = readToken();
-    if (!token) {
-      showGate();
-      return;
-    }
     loading = true;
     pane('none');
     setStatus(text.loading, 'loading');
@@ -209,7 +193,7 @@
       pane('done');
       return;
     }
-    if (quiz && token && readToken() === token) {
+    if (quiz && discordId) {
       setStatus('');
       pane('form');
       updateUI();
@@ -407,15 +391,6 @@
 
   document.querySelectorAll('[data-convoy-start]').forEach((button) => button.addEventListener('click', startTest));
   document.querySelectorAll('[data-convoy-back]').forEach((button) => button.addEventListener('click', () => showView('rules')));
-  $('#convoy-recheck').addEventListener('click', () => {
-    token = readToken();
-    if (!token) {
-      setStatus(translate('Входу ще не знайдено. Увійди через Discord і натисни ще раз.', 'No sign-in found yet. Sign in with Discord and try again.'), 'error');
-      return;
-    }
-    setStatus('');
-    loadQuiz();
-  });
   retry.addEventListener('click', loadQuiz);
   prevBtn.addEventListener('click', () => go(current - 1, 'prev'));
   nextBtn.addEventListener('click', () => go(current + 1, 'next'));
@@ -439,23 +414,21 @@
     }
   });
 
-  /* ---------- активний Discord-профіль (як на сторінці заявки) ---------- */
+  /* ---------- Discord session ---------- */
 
-  let accToken;
-  let accRequest = 0;
+  let discordId = null;
+  let accountRequest = 0;
 
-  function showAccount(state, session) {
-    if (!accBox) return;
-    accBox.hidden = state === 'none';
-    accIn.hidden = state !== 'in';
-    accOut.hidden = state !== 'out';
-    accMsg.hidden = true;
-    if (state === 'in') {
-      if (session.avatar_url) accAvatar.src = session.avatar_url;
-      else accAvatar.removeAttribute('src');
-      accName.textContent = session.username || 'Discord';
-      accId.textContent = session.discord_id ? 'ID: ' + session.discord_id : '';
-    }
+  function showAccount(session) {
+    accBox.hidden = false;
+    accIn.hidden = !session;
+    accOut.hidden = !!session;
+    if (!session) return;
+    accAvatar.hidden = !session.avatar_url;
+    if (session.avatar_url) accAvatar.src = session.avatar_url;
+    else accAvatar.removeAttribute('src');
+    accName.textContent = session.username;
+    accId.textContent = 'ID: ' + session.discord_id;
   }
 
   function resetState() {
@@ -465,7 +438,6 @@
     submission = null;
     locked = false;
     done = false;
-    token = null;
     stage.replaceChildren();
     segsBox.replaceChildren();
     identity.hidden = true;
@@ -473,75 +445,66 @@
   }
 
   async function refreshAccount() {
-    if (!accBox) return;
-    const saved = readToken();
-    if (accToken !== saved) {
-      resetState();
-      if (!testView.hidden) {
-        pane('none');
-        token = saved;
-        if (saved) loadQuiz(); else showGate();
-      }
-    }
-    accToken = saved;
-    if (!saved) {
-      showAccount('out');
-      return;
-    }
-    const id = ++accRequest;
+    const requestId = ++accountRequest;
     try {
-      const response = await fetch(SESSION_API + '/session?token=' + encodeURIComponent(saved));
-      const data = await response.json().catch(() => ({}));
-      if (id !== accRequest) return;
-      if (!response.ok || data.status !== 'success') {
-        try { localStorage.removeItem(TOKEN_KEY); } catch {}
-        accToken = null;
+      const response = await apiRequest('/session');
+      if (response.status !== 401 && !response.ok) throw new Error('Session unavailable');
+      const session = response.ok ? await response.json() : null;
+      if (requestId !== accountRequest) return;
+      const nextId = session ? session.discord_id : null;
+      if (discordId && discordId !== nextId) {
         resetState();
-        showAccount('out');
-        return;
+        if (!testView.hidden) {
+          if (nextId) loadQuiz();
+          else showGate();
+        }
       }
-      showAccount('in', data);
+      discordId = nextId;
+      showAccount(session);
     } catch {
-      if (id === accRequest && accIn.hidden) showAccount('none');
+      if (requestId !== accountRequest) return;
+      if (accBox.hidden) showAccount(null);
+      accMsg.textContent = translate('Не вдалося перевірити вхід. Спробуй ще раз.', 'Could not check sign-in. Try again.');
+      accMsg.hidden = false;
     }
   }
 
-  if (accLogout) {
-    accLogout.addEventListener('click', async () => {
-      const saved = readToken();
-      accLogout.disabled = true;
-      accMsg.hidden = true;
-      try {
-        if (saved) {
-          const response = await fetch(SESSION_API + '/logout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: saved })
-          });
-          if (!response.ok) throw new Error('Logout failed');
-        }
-        try { localStorage.removeItem(TOKEN_KEY); } catch {}
-        accToken = null;
-        accRequest++;
-        resetState();
-        showAccount('out');
-      } catch {
-        accMsg.textContent = text.logoutFail;
-        accMsg.hidden = false;
-      } finally {
-        accLogout.disabled = false;
-      }
-    });
-    // повернувся з вкладки входу / змінив акаунт в іншій вкладці
-    window.addEventListener('storage', (event) => {
-      if (event.key === TOKEN_KEY || event.key === null) refreshAccount();
-    });
-    window.addEventListener('focus', () => { if (readToken() !== accToken) refreshAccount(); });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && readToken() !== accToken) refreshAccount();
-    });
-    refreshAccount();
+  accLogout.addEventListener('click', async () => {
+    accLogout.disabled = true;
+    accMsg.hidden = true;
+    accountRequest++;
+    try {
+      const response = await apiRequest('/logout', { method: 'POST' });
+      if (!response.ok) throw new Error('Logout failed');
+      discordId = null;
+      resetState();
+      showAccount(null);
+    } catch {
+      accMsg.textContent = text.logoutFail;
+      accMsg.hidden = false;
+    } finally {
+      accLogout.disabled = false;
+    }
+  });
+
+  window.addEventListener('focus', () => { if (!accLogout.disabled) refreshAccount(); });
+  const returned = window.location.hash;
+  if (['#test', '#discord-error', '#test-discord-error'].includes(returned)) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
+  const loginError = translate('Не вдалося увійти через Discord. Спробуй ще раз.', 'Discord sign-in failed. Try again.');
+  if (returned === '#test-discord-error') {
+    showView('test');
+    showGate();
+    setStatus(loginError, 'error');
+  } else if (returned === '#discord-error') {
+    showAccount(null);
+    accMsg.textContent = loginError;
+    accMsg.hidden = false;
+  }
+  refreshAccount().then(() => {
+    if (returned === '#test') startTest();
+  });
 
   /* ---------- spotlight + ripple (як в index.html) ---------- */
 
@@ -556,7 +519,7 @@
 
   document.addEventListener('pointerdown', (event) => {
     const button = event.target.closest && event.target.closest('.btn-hero');
-    if (!button || button.disabled) return;
+    if (REDUCED || !button || button.disabled) return;
     const rect = button.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height) * 2.2;
     const ripple = document.createElement('span');

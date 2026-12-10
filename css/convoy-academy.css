@@ -78,12 +78,6 @@ html{ scroll-behavior:smooth; }
 .btn-hero:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
 .btn-hero:disabled{ opacity:.6; cursor:not-allowed; }
 
-.btn-hero-primary{
-  background:#238442; border-color:#3ba55d;
-}
-.btn-hero-primary:not(:disabled):hover{
-  background:#1d7138; border-color:#54c276;
-}
 .btn-ripple{
   position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
   background:rgba(255,255,255,.4); transform:scale(0);
@@ -263,7 +257,6 @@ body.test-mode .hero-content p{ font-size:1rem; }
 }
 
 /* ---------------------------------------------------------------------
-/* ---------------------------------------------------------------------
    ТЕСТ
    --------------------------------------------------------------------- */
 .cv-bar{ display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1.5rem; }
@@ -425,4 +418,47 @@ body.test-mode .hero-content p{ font-size:1rem; }
   .cv-option, .cv-q, .cv-view, .cv-done, .rule-card li, .btn-hero .cv-arrow, .btn-hero .cv-arrow *{ animation:none !important; }
   .rule-card.reveal:not(.revealed) li{ opacity:1; }
   .cv-check circle, .cv-check path{ animation:none; stroke-dashoffset:0; }
+}
+
+/* Shared button motion with separate treatments for navigation, completion and Discord. */
+.btn-hero{ cursor:pointer; }
+.btn-hero-primary{
+  color:#141517; background:#f1f1f3; border-color:#f1f1f3;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);
+}
+.btn-hero-primary:not(:disabled):hover{
+  color:#111214; background:#fff; border-color:#fff;
+  box-shadow:0 14px 30px rgba(0,0,0,.36);
+}
+#convoy-submit{
+  color:#fff; background:#216a38; border-color:#459961;
+}
+#convoy-submit:not(:disabled):hover{
+  background:#287a42; border-color:#6fbc84;
+}
+#convoy-submit .cv-spin{ margin-right:.45rem; }
+.cv-discord-btn{
+  gap:.7rem; max-width:100%; padding:16px 36px; font-weight:700;
+  color:#fff; background:hsl(235 86% 65%);
+  border-color:rgba(255,255,255,.18); border-radius:50px;
+  box-shadow:0 6px 20px rgba(88,101,242,.35);
+}
+.cv-discord-btn i{
+  margin:0; font-size:1.3rem;
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1);
+}
+.cv-discord-btn:not(:disabled):hover{
+  gap:.7rem; color:#fff; background:hsl(235 76% 58%); border-color:rgba(255,255,255,.4);
+  box-shadow:0 16px 36px rgba(88,101,242,.5);
+}
+.cv-discord-btn:hover i{ transform:scale(1.15) rotate(-10deg); }
+.cv-account-out .cv-discord-btn{ padding:10px 18px; font-size:.86rem; }
+.cv-account-btn:not(:disabled):active{ translate:0 0; scale:.97; }
+@media (max-width:480px){
+  .cv-discord-btn, .cv-account-out .cv-discord-btn{ width:100%; padding:13px 18px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .btn-hero, .btn-hero::before, .btn-hero i, .cv-account-btn{ transition:none !important; }
+  .btn-hero:not(:disabled):is(:hover,:active), .btn-hero i,
+  .cv-account-btn:not(:disabled):is(:hover,:active){ transform:none; translate:none; scale:none; }
 }

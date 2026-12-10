@@ -1069,7 +1069,7 @@
 
 
 </style>
-<link rel="stylesheet" href="/css/convoy-academy.css">
+<link rel="stylesheet" href="/css/convoy-academy.css?v=discord-oauth">
 </head>
 <body>
 
@@ -1206,7 +1206,7 @@
           <div class="cv-account-out" id="convoy-account-out" hidden>
             <i class="fa-brands fa-discord" aria-hidden="true"></i>
             <span>Discord not connected</span>
-            <a class="cv-account-btn" href="/apply-eng" target="_blank" rel="noopener">Sign in with Discord</a>
+            <a class="btn-hero no-arrow cv-discord-btn" href="https://api.neocrime-group.com/convoy-test/auth/login?lang=en"><i class="fab fa-discord" aria-hidden="true"></i>Sign in with Discord</a>
           </div>
           <p class="cv-account-msg" id="convoy-account-msg" role="status" hidden></p>
         </div>
@@ -1228,10 +1228,9 @@
       <div class="cv-card cv-gate" id="convoy-login" hidden>
         <div class="cv-gate-ico" aria-hidden="true"><i class="fa-brands fa-discord"></i></div>
         <h3 tabindex="-1">Sign in with Discord</h3>
-        <p>Sign in with Discord on the application page, then return here.</p>
+        <p>Sign in with Discord to open the test. Anyone with a Discord account can take it.</p>
         <div class="cv-gate-actions">
-          <a class="btn-hero btn-hero-primary" href="/apply-eng" target="_blank" rel="noopener">Open the Discord sign-in page</a>
-          <button class="btn-hero" id="convoy-recheck" type="button">Check sign-in</button>
+          <a class="btn-hero no-arrow cv-discord-btn" href="https://api.neocrime-group.com/convoy-test/auth/login?lang=en&amp;view=test"><i class="fab fa-discord" aria-hidden="true"></i>Sign in with Discord</a>
         </div>
       </div>
 
@@ -1372,6 +1371,6 @@
     el.style.setProperty('--my', (e.clientY - r.top) + 'px');
   }, { passive: true });
 </script>
-<script src="/js/convoy-test.js" defer></script>
+<script src="/js/convoy-test.js?v=discord-oauth" defer></script>
 </body>
 </html>
