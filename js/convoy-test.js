@@ -49,7 +49,6 @@
   let sending = false;
   let loading = false;
   let done = false;
-  let advanceTimer = 0;
 
   const total = () => quiz ? quiz.questions.length : 0;
 
@@ -123,7 +122,10 @@
     window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
   }
 
+  const backBar = testView.querySelector('.cv-bar [data-convoy-back]');
+
   function pane(name) {
+    if (backBar) backBar.hidden = name === 'form' || name === 'done';
     gate.hidden = name !== 'gate';
     form.hidden = name !== 'form';
     doneBox.hidden = name !== 'done';
@@ -302,7 +304,6 @@
   }
 
   function go(index, direction) {
-    clearTimeout(advanceTimer);
     if (!quiz || index < 0 || index >= total() || index === current) return;
     const way = direction || (index > current ? 'next' : 'prev');
     current = index;
@@ -314,17 +315,12 @@
 
   function pick(index) {
     if (locked || !quiz) return;
-    const firstTime = answers[current] === null;
     answers[current] = index;
     stage.querySelectorAll('.cv-option').forEach((button, i) => {
       button.classList.toggle('is-selected', i === index);
       button.setAttribute('aria-checked', String(i === index));
     });
     updateUI();
-    clearTimeout(advanceTimer);
-    if (firstTime && current < total() - 1) {
-      advanceTimer = setTimeout(() => go(current + 1, 'next'), REDUCED ? 120 : 520);
-    }
   }
 
   /* ---------- відправлення ---------- */
