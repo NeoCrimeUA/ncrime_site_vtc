@@ -23,6 +23,16 @@
   const submitBtn = $('#convoy-submit');
   const doneBox = $('#convoy-done');
   const heroTitle = $('#hero-title');
+  const accBox = $('#convoy-account');
+  const accIn = $('#convoy-account-in');
+  const accOut = $('#convoy-account-out');
+  const accAvatar = $('#convoy-avatar');
+  const accName = $('#convoy-account-name');
+  const accId = $('#convoy-account-id');
+  const accLogout = $('#convoy-logout');
+  const accMsg = $('#convoy-account-msg');
+  const TOKEN_KEY = 'neocrime_apply_token';
+  const SESSION_API = 'https://api.neocrime-group.com/apply';
   if (!rulesView || !testView || !form) return;
 
   const text = {
@@ -35,6 +45,8 @@
     send: translate('Надіслати відповіді', 'Submit answers'),
     resume: translate('Продовжити тест', 'Resume test'),
     finished: translate('Тест пройдено', 'Test completed'),
+    start: translate('Пройти тестування', 'Take the test'),
+    logoutFail: translate('Не вдалося вийти. Спробуй ще раз.', 'Could not sign out. Try again.'),
     question: translate('Питання ', 'Question '),
     unanswered: translate('Без відповіді: ', 'Unanswered: '),
     answered: translate('Відповідей: ', 'Answered: ')
@@ -63,7 +75,7 @@
 
   function readToken() {
     try {
-      return localStorage.getItem('neocrime_apply_token');
+      return localStorage.getItem(TOKEN_KEY);
     } catch {
       return null;
     }
@@ -426,6 +438,110 @@
       go(current - 1, 'prev');
     }
   });
+
+  /* ---------- активний Discord-профіль (як на сторінці заявки) ---------- */
+
+  let accToken;
+  let accRequest = 0;
+
+  function showAccount(state, session) {
+    if (!accBox) return;
+    accBox.hidden = state === 'none';
+    accIn.hidden = state !== 'in';
+    accOut.hidden = state !== 'out';
+    accMsg.hidden = true;
+    if (state === 'in') {
+      if (session.avatar_url) accAvatar.src = session.avatar_url;
+      else accAvatar.removeAttribute('src');
+      accName.textContent = session.username || 'Discord';
+      accId.textContent = session.discord_id ? 'ID: ' + session.discord_id : '';
+    }
+  }
+
+  function resetState() {
+    quiz = null;
+    answers = [];
+    current = 0;
+    submission = null;
+    locked = false;
+    done = false;
+    token = null;
+    stage.replaceChildren();
+    segsBox.replaceChildren();
+    identity.hidden = true;
+    setStartLabels(text.start);
+  }
+
+  async function refreshAccount() {
+    if (!accBox) return;
+    const saved = readToken();
+    if (accToken !== saved) {
+      resetState();
+      if (!testView.hidden) {
+        pane('none');
+        token = saved;
+        if (saved) loadQuiz(); else showGate();
+      }
+    }
+    accToken = saved;
+    if (!saved) {
+      showAccount('out');
+      return;
+    }
+    const id = ++accRequest;
+    try {
+      const response = await fetch(SESSION_API + '/session?token=' + encodeURIComponent(saved));
+      const data = await response.json().catch(() => ({}));
+      if (id !== accRequest) return;
+      if (!response.ok || data.status !== 'success') {
+        try { localStorage.removeItem(TOKEN_KEY); } catch {}
+        accToken = null;
+        resetState();
+        showAccount('out');
+        return;
+      }
+      showAccount('in', data);
+    } catch {
+      if (id === accRequest && accIn.hidden) showAccount('none');
+    }
+  }
+
+  if (accLogout) {
+    accLogout.addEventListener('click', async () => {
+      const saved = readToken();
+      accLogout.disabled = true;
+      accMsg.hidden = true;
+      try {
+        if (saved) {
+          const response = await fetch(SESSION_API + '/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: saved })
+          });
+          if (!response.ok) throw new Error('Logout failed');
+        }
+        try { localStorage.removeItem(TOKEN_KEY); } catch {}
+        accToken = null;
+        accRequest++;
+        resetState();
+        showAccount('out');
+      } catch {
+        accMsg.textContent = text.logoutFail;
+        accMsg.hidden = false;
+      } finally {
+        accLogout.disabled = false;
+      }
+    });
+    // повернувся з вкладки входу / змінив акаунт в іншій вкладці
+    window.addEventListener('storage', (event) => {
+      if (event.key === TOKEN_KEY || event.key === null) refreshAccount();
+    });
+    window.addEventListener('focus', () => { if (readToken() !== accToken) refreshAccount(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && readToken() !== accToken) refreshAccount();
+    });
+    refreshAccount();
+  }
 
   /* ---------- spotlight + ripple (як в index.html) ---------- */
 
