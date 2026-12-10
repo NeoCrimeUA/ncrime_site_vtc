@@ -36,20 +36,44 @@ html{ scroll-behavior:smooth; }
     radial-gradient(130px circle at var(--mx) var(--my), rgba(255,255,255,.16), transparent 70%) 0 0 / 100% 100% no-repeat;
   transition:background-position .8s var(--ease);
 }
-.btn-hero::after{
-  content:"→"; display:inline-block; max-width:0; opacity:0; overflow:hidden;
-  transform:translateX(-8px);
-  transition:max-width .45s var(--ease), opacity .35s, transform .45s var(--ease);
-}
-.btn-hero.no-arrow::after{ content:none; }
 .btn-hero i{ margin-right:.6rem; font-size:.9em; }
+
+/* ---- анімовані SVG-стрілки ---- */
+.btn-hero .cv-arrow{
+  flex:none; width:1.2em; height:1.2em; overflow:visible;
+  fill:none; stroke:currentColor; stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round;
+}
+.btn-hero .cv-arrow .shaft{ stroke-dasharray:16; stroke-dashoffset:0; }
+.btn-hero .cv-arrow .head{ transform-box:fill-box; transform-origin:center; }
+
+/* вперед: з'являється при наведенні, лінія «малюється», потім м'яко пульсує */
+.btn-hero .cv-arrow-fwd{
+  width:0; opacity:0; transform:translateX(-8px);
+  transition:width .45s var(--ease), opacity .35s, transform .45s var(--ease);
+}
+.btn-hero:not(:disabled):hover .cv-arrow-fwd{
+  width:1.2em; opacity:1; transform:none;
+  animation:arrowNudgeR 1.3s ease-in-out .55s infinite;
+}
+.btn-hero:not(:disabled):hover .cv-arrow-fwd .shaft{ animation:arrowDraw .55s var(--ease) both; }
+.btn-hero:not(:disabled):hover .cv-arrow-fwd .head{ animation:arrowHead .55s var(--ease) both; }
+
+/* назад: завжди видима, при наведенні відʼїжджає вліво і перемальовується */
+.btn-hero .cv-arrow-back{ margin-right:.6rem; }
+.btn-hero:not(:disabled):hover .cv-arrow-back{ animation:arrowNudgeL 1.3s ease-in-out infinite; }
+.btn-hero:not(:disabled):hover .cv-arrow-back .shaft{ animation:arrowDraw .55s var(--ease) both; }
+.btn-hero:not(:disabled):hover .cv-arrow-back .head{ animation:arrowHead .55s var(--ease) both; }
+
+@keyframes arrowDraw{ from{ stroke-dashoffset:16; } to{ stroke-dashoffset:0; } }
+@keyframes arrowHead{ 0%{ opacity:0; scale:.5; } 60%{ opacity:1; } 100%{ opacity:1; scale:1; } }
+@keyframes arrowNudgeR{ 0%,100%{ translate:0 0; } 50%{ translate:4px 0; } }
+@keyframes arrowNudgeL{ 0%,100%{ translate:0 0; } 50%{ translate:-4px 0; } }
 .btn-hero:not(:disabled):hover{
   transform:translateY(-4px); gap:.55rem;
   background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.4);
   box-shadow:0 14px 34px rgba(0,0,0,.4);
 }
 .btn-hero:not(:disabled):hover::before{ background-position:230% 0, 0 0; }
-.btn-hero:not(:disabled):hover::after{ max-width:1.4em; opacity:1; transform:translateX(0); }
 .btn-hero:not(:disabled):active{ transform:translateY(-1px) scale(.96); transition-duration:.12s; }
 .btn-hero:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
 .btn-hero:disabled{ opacity:.6; cursor:not-allowed; }
@@ -353,7 +377,7 @@ body.test-mode .hero-content p{ font-size:1rem; }
 .cv-done p{ color:#b5b5b5; margin-bottom:1.6rem; }
 
 @media (prefers-reduced-motion:reduce){
-  .cv-option, .cv-q, .cv-view, .cv-done, .rule-card li{ animation:none !important; }
+  .cv-option, .cv-q, .cv-view, .cv-done, .rule-card li, .btn-hero .cv-arrow, .btn-hero .cv-arrow *{ animation:none !important; }
   .rule-card.reveal:not(.revealed) li{ opacity:1; }
   .cv-check circle, .cv-check path{ animation:none; stroke-dashoffset:0; }
 }
