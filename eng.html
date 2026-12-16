@@ -2060,6 +2060,18 @@ function neoEntranceObserver(callback,options){
  return {observe:function(el){queueMicrotask(function(){callback([{target:el,isIntersecting:true,intersectionRatio:1}])})},unobserve:function(){},disconnect:function(){}};
 }
 </script>
+<style>
+  #km-details {
+    position:fixed; z-index:10000; pointer-events:none;
+    padding:11px 14px; border:1px solid #ffffff30; border-radius:12px;
+    background:#14151c; color:white; box-shadow:0 8px 26px #0006;
+    font:13px/1.7 system-ui,sans-serif; max-width:calc(100vw - 20px);
+    box-sizing:border-box;
+  }
+  #km-details div { display:flex; justify-content:space-between; gap:16px; }
+  #km-details strong { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stat-item[aria-describedby="km-details"] { cursor:help; }
+</style>
 </head>
 <body>
 
@@ -2461,6 +2473,52 @@ function neoEntranceObserver(callback,options){
       requestAnimationFrame(step);
     }
 
+    function setupDistanceTooltip(item, data) {
+      const values = [data.truckershub_distance, data.neocrime_distance];
+      if (!values.every(v => v != null && String(v).trim() && Number.isFinite(Number(v)) && Number(v) >= 0)) return;
+      const tip = document.createElement('div');
+      tip.id = 'km-details';
+      tip.setAttribute('role', 'tooltip');
+      tip.hidden = true;
+      ['TruckersHub', 'NeoCrime Tracker'].forEach((label, i) => {
+        const row = document.createElement('div');
+        const value = document.createElement('strong');
+        value.textContent = formatNumber(Number(values[i])) + ' km';
+        row.append(label, value);
+        tip.append(row);
+      });
+      document.body.append(tip);
+      item.tabIndex = 0;
+      item.setAttribute('aria-describedby', tip.id);
+
+      function position() {
+        if (tip.hidden) return;
+        const rect = item.getBoundingClientRect();
+        const x = rect.left + (rect.width - tip.offsetWidth) / 2;
+        const y = rect.top - tip.offsetHeight - 10;
+        tip.style.left = Math.max(10, Math.min(x, innerWidth - tip.offsetWidth - 10)) + 'px';
+        tip.style.top = (y >= 8 ? y : rect.bottom + 10) + 'px';
+      }
+      function show() {
+        tip.hidden = false;
+        position();
+      }
+      function hide() { tip.hidden = true; }
+      item.addEventListener('mouseenter', show);
+      item.addEventListener('mouseleave', hide);
+      item.addEventListener('focus', show);
+      item.addEventListener('blur', hide);
+      item.addEventListener('click', show);
+      document.addEventListener('pointerdown', e => {
+        if (!item.contains(e.target)) hide();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') hide();
+      });
+      window.addEventListener('resize', position);
+      window.addEventListener('scroll', position, { passive:true });
+    }
+
     async function loadStats() {
       try {
         const res = await fetch(API_URL);
@@ -2469,6 +2527,7 @@ function neoEntranceObserver(callback,options){
         if (data.status !== 'success') return;
 
         const kmEl      = document.getElementById('stat-km');
+        setupDistanceTooltip(kmEl.parentElement, data);
         const driversEl = document.getElementById('stat-drivers');
         const discordEl = document.getElementById('stat-discord');
 
